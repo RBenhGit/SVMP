@@ -1,0 +1,243 @@
+{
+  "stock_screener": {
+    "metadata": {
+      "last_updated": "2025-11-08",
+      "data_sources": ["Yahoo Finance", "Alpha Vantage", "Financial Statements"],
+      "currency": "USD",
+      "notes": "All percentages are represented as numbers (e.g., 15.5 = 15.5%)"
+    },
+    "stocks": [
+      {
+        "basic_info": {
+          "ticker": "AAPL",
+          "company_name": "Apple Inc.",
+          "sector": "Technology",
+          "industry": "Consumer Electronics",
+          "market_cap_billions": 3200,
+          "current_price": 185.50,
+          "currency": "USD"
+        },
+        "valuation_ratios": {
+          "pe_ratio": 32.5,
+          "forward_pe": 30.2,
+          "peg_ratio": 2.1,
+          "pb_ratio": 52.3,
+          "ps_ratio": 8.2,
+          "ev_to_ebitda": 24.5,
+          "price_to_fcf": 28.3
+        },
+        "profitability_metrics": {
+          "roe_percent": 147.5,
+          "roic_percent": 45.2,
+          "roce_percent": 52.1,
+          "gross_margin_percent": 43.8,
+          "operating_margin_percent": 30.2,
+          "net_profit_margin_percent": 25.3,
+          "fcf_margin_percent": 27.5
+        },
+        "growth_metrics": {
+          "revenue_growth_yoy_percent": 8.5,
+          "revenue_growth_3y_cagr_percent": 10.2,
+          "eps_growth_yoy_percent": 12.3,
+          "eps_growth_3y_cagr_percent": 11.8,
+          "fcf_growth_yoy_percent": 9.2
+        },
+        "financial_health": {
+          "debt_to_equity": 1.8,
+          "current_ratio": 1.0,
+          "quick_ratio": 0.9,
+          "interest_coverage": 35.2,
+          "cash_to_debt_ratio": 0.4
+        },
+        "cash_flow": {
+          "free_cash_flow_billions": 135,
+          "fcf_yield_percent": 4.2,
+          "operating_cash_flow_billions": 145,
+          "capital_expenditures_billions": 10
+        },
+        "dividend_info": {
+          "dividend_yield_percent": 0.5,
+          "payout_ratio_percent": 15.3,
+          "dividend_growth_rate_percent": 8.2,
+          "annual_dividend_per_share": 0.93
+        },
+        "scores": {
+          "overall_score": 85,
+          "value_score": 78,
+          "quality_score": 92,
+          "growth_score": 86,
+          "dividend_score": 60
+        },
+        "raw_financial_data": {
+          "balance_sheet": {
+            "total_assets": 352000000000,
+            "current_assets": 135000000000,
+            "cash_and_equivalents": 48000000000,
+            "inventory": 6000000000,
+            "total_liabilities": 290000000000,
+            "current_liabilities": 130000000000,
+            "total_debt": 110000000000,
+            "short_term_debt": 15000000000,
+            "long_term_debt": 95000000000,
+            "shareholders_equity": 62000000000
+          },
+          "income_statement": {
+            "revenue": 390000000000,
+            "cost_of_goods_sold": 219000000000,
+            "gross_profit": 171000000000,
+            "operating_income": 118000000000,
+            "ebitda": 131000000000,
+            "interest_expense": 3400000000,
+            "tax_expense": 16000000000,
+            "net_income": 99000000000,
+            "eps": 6.15,
+            "shares_outstanding": 16100000000
+          },
+          "cash_flow_statement": {
+            "operating_cash_flow": 145000000000,
+            "capital_expenditures": 10000000000,
+            "free_cash_flow": 135000000000
+          }
+        },
+        "notes": "Strong brand, dominant market position, excellent margins"
+      },
+      {
+        "basic_info": {
+          "ticker": "MSFT",
+          "company_name": "Microsoft Corporation",
+          "sector": "Technology",
+          "industry": "Software",
+          "market_cap_billions": 2950,
+          "current_price": 405.75,
+          "currency": "USD"
+        },
+        "valuation_ratios": {
+          "pe_ratio": 36.8,
+          "forward_pe": 33.5,
+          "peg_ratio": 1.9,
+          "pb_ratio": 12.1,
+          "ps_ratio": 13.5,
+          "ev_to_ebitda": 22.8,
+          "price_to_fcf": 31.2
+        },
+        "profitability_metrics": {
+          "roe_percent": 42.3,
+          "roic_percent": 35.8,
+          "roce_percent": 38.5,
+          "gross_margin_percent": 69.2,
+          "operating_margin_percent": 42.5,
+          "net_profit_margin_percent": 36.2,
+          "fcf_margin_percent": 33.8
+        },
+        "growth_metrics": {
+          "revenue_growth_yoy_percent": 15.2,
+          "revenue_growth_3y_cagr_percent": 16.5,
+          "eps_growth_yoy_percent": 18.5,
+          "eps_growth_3y_cagr_percent": 17.2,
+          "fcf_growth_yoy_percent": 14.3
+        },
+        "financial_health": {
+          "debt_to_equity": 0.3,
+          "current_ratio": 1.8,
+          "quick_ratio": 1.6,
+          "interest_coverage": 28.5,
+          "cash_to_debt_ratio": 2.1
+        },
+        "cash_flow": {
+          "free_cash_flow_billions": 112,
+          "fcf_yield_percent": 3.8,
+          "operating_cash_flow_billions": 125,
+          "capital_expenditures_billions": 13
+        },
+        "dividend_info": {
+          "dividend_yield_percent": 0.8,
+          "payout_ratio_percent": 28.5,
+          "dividend_growth_rate_percent": 10.5,
+          "annual_dividend_per_share": 3.24
+        },
+        "scores": {
+          "overall_score": 92,
+          "value_score": 82,
+          "quality_score": 98,
+          "growth_score": 94,
+          "dividend_score": 75
+        },
+        "raw_financial_data": {
+          "balance_sheet": {
+            "total_assets": 512000000000,
+            "current_assets": 220000000000,
+            "cash_and_equivalents": 105000000000,
+            "inventory": 3000000000,
+            "total_liabilities": 321000000000,
+            "current_liabilities": 122000000000,
+            "total_debt": 50000000000,
+            "short_term_debt": 8000000000,
+            "long_term_debt": 42000000000,
+            "shareholders_equity": 191000000000
+          },
+          "income_statement": {
+            "revenue": 245000000000,
+            "cost_of_goods_sold": 75000000000,
+            "gross_profit": 170000000000,
+            "operating_income": 104000000000,
+            "ebitda": 118000000000,
+            "interest_expense": 3600000000,
+            "tax_expense": 12000000000,
+            "net_income": 88700000000,
+            "eps": 11.85,
+            "shares_outstanding": 7480000000
+          },
+          "cash_flow_statement": {
+            "operating_cash_flow": 125000000000,
+            "capital_expenditures": 13000000000,
+            "free_cash_flow": 112000000000
+          }
+        },
+        "notes": "Cloud growth driver, strong ecosystem, excellent profitability"
+      }
+    ],
+    "scoring_methodology": {
+      "overall_weights": {
+        "value_score": 0.25,
+        "quality_score": 0.35,
+        "growth_score": 0.30,
+        "dividend_score": 0.10
+      },
+      "value_scoring_criteria": {
+        "pe_ratio": {
+          "excellent": {"max": 15, "score": 100},
+          "good": {"min": 15, "max": 20, "score": 80},
+          "average": {"min": 20, "max": 25, "score": 60},
+          "below_average": {"min": 25, "max": 35, "score": 40},
+          "poor": {"min": 35, "score": 20}
+        },
+        "peg_ratio": {
+          "excellent": {"max": 1.0, "score": 100},
+          "good": {"min": 1.0, "max": 1.5, "score": 85},
+          "average": {"min": 1.5, "max": 2.0, "score": 70},
+          "below_average": {"min": 2.0, "max": 3.0, "score": 50},
+          "poor": {"min": 3.0, "score": 20}
+        }
+      },
+      "quality_scoring_criteria": {
+        "roe": {
+          "excellent": {"min": 20, "score": 100},
+          "good": {"min": 15, "max": 20, "score": 80},
+          "average": {"min": 10, "max": 15, "score": 60},
+          "below_average": {"min": 5, "max": 10, "score": 40},
+          "poor": {"max": 5, "score": 20}
+        }
+      },
+      "growth_scoring_criteria": {
+        "revenue_growth": {
+          "excellent": {"min": 20, "score": 100},
+          "good": {"min": 15, "max": 20, "score": 85},
+          "average": {"min": 10, "max": 15, "score": 70},
+          "below_average": {"min": 5, "max": 10, "score": 50},
+          "poor": {"min": 0, "max": 5, "score": 30},
+          "negative": {"max": 0, "score": 10}
+        }
+      }
+    }
+  }
+}
