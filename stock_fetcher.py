@@ -3,6 +3,8 @@ import json
 from datetime import datetime
 import sys
 import os
+import traceback
+import math
 
 # Add scoring_modules to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'scoring_modules'))
@@ -19,16 +21,39 @@ from growth_metrics_scoring import calculate_overall_growth_score
 from dividend_scoring import calculate_overall_dividend_score
 
 
+def safe_get(dictionary, key, default=0):
+    """Safely get a value from dictionary, handling None values"""
+    value = dictionary.get(key, default)
+    return value if value is not None else default
+
+
+def safe_divide(numerator, denominator, default=0):
+    """Safely divide two numbers, returning default if denominator is 0 or None"""
+    try:
+        if denominator is None or denominator == 0:
+            return default
+        if numerator is None:
+            return default
+        return numerator / denominator
+    except:
+        return default
+
+
+def safe_int(value, default=0):
+    """Safely convert value to integer, handling NaN, None, and errors"""
+    try:
+        if value is None:
+            return default
+        if isinstance(value, float) and math.isnan(value):
+            return default
+        return int(value)
+    except (ValueError, TypeError, OverflowError):
+        return default
+
+
 def calculate_scores(stock_data):
-    """
-    Calculate all scores (VALUE, QUALITY, GROWTH, DIVIDEND) for a stock.
+    """Calculate all scores for a stock"""
     
-    Args:
-        stock_data (dict): Stock data dictionary
-        
-    Returns:
-        dict: Updated stock_data with scores calculated
-    """
     # Extract data for scoring
     sector = stock_data["basic_info"]["sector"]
     industry = stock_data["basic_info"]["industry"]
@@ -41,17 +66,15 @@ def calculate_scores(stock_data):
     
     print(f"\nCalculating scores for {stock_data['basic_info']['ticker']}...")
     
-    # ===================
     # VALUE SCORE (25%)
-    # ===================
     print("  Calculating VALUE score...")
     
     value_scores = {}
     
-    # 1. P/E Ratio (check if we should use sector or industry)
+    # 1. P/E Ratio
     reference_pe = get_industry_pe(industry) if industry else get_sector_pe(sector)
     if not reference_pe:
-        reference_pe = get_sector_pe(sector) if sector else 20.0  # Market default
+        reference_pe = get_sector_pe(sector) if sector else 20.0
     
     pe_result = calculate_pe_score(valuation["pe_ratio"], reference_pe)
     value_scores["pe"] = pe_result["score"]
@@ -65,14 +88,14 @@ def calculate_scores(stock_data):
     )
     value_scores["peg"] = peg_result["score"]
     
-    # 3. P/B Ratio (check if applicable for this sector)
+    # 3. P/B Ratio
     pb_check = should_use_pb(sector, industry)
     if pb_check["use_pb"]:
         pb_result = calculate_pb_score(valuation["pb_ratio"], sector=sector, industry=industry)
         value_scores["pb"] = pb_result["score"] if pb_result["score"] is not None else 0
         use_pb = True
     else:
-        value_scores["pb"] = None  # Not applicable
+        value_scores["pb"] = None
         use_pb = False
     
     # 4. P/S Ratio
@@ -89,25 +112,9 @@ def calculate_scores(stock_data):
     
     # Calculate weighted VALUE score
     if use_pb:
-        # Use all 6 metrics
-        weights = {
-            "pe": 0.25,
-            "peg": 0.20,
-            "pb": 0.15,
-            "ps": 0.15,
-            "ev_ebitda": 0.15,
-            "price_fcf": 0.10
-        }
+        weights = {"pe": 0.25, "peg": 0.20, "pb": 0.15, "ps": 0.15, "ev_ebitda": 0.15, "price_fcf": 0.10}
     else:
-        # Skip P/B, redistribute weight
-        weights = {
-            "pe": 0.28,
-            "peg": 0.22,
-            "pb": 0.00,
-            "ps": 0.18,
-            "ev_ebitda": 0.18,
-            "price_fcf": 0.14
-        }
+        weights = {"pe": 0.28, "peg": 0.22, "pb": 0.00, "ps": 0.18, "ev_ebitda": 0.18, "price_fcf": 0.14}
     
     value_score = 0
     total_weight = 0
@@ -118,9 +125,7 @@ def calculate_scores(stock_data):
     
     value_score = round(value_score / total_weight, 1) if total_weight > 0 else 0
     
-    # ===================
     # QUALITY SCORE (35%)
-    # ===================
     print("  Calculating QUALITY score...")
     
     quality_metrics = {
@@ -136,9 +141,7 @@ def calculate_scores(stock_data):
     quality_result = calculate_overall_quality_score(quality_metrics, sector=sector, industry=industry)
     quality_score = quality_result["overall_quality_score"]
     
-    # ===================
     # GROWTH SCORE (30%)
-    # ===================
     print("  Calculating GROWTH score...")
     
     growth_metrics = {
@@ -157,24 +160,20 @@ def calculate_scores(stock_data):
     )
     growth_score = growth_result["overall_growth_score"]
     
-    # ===================
     # DIVIDEND SCORE (10%)
-    # ===================
     print("  Calculating DIVIDEND score...")
     
     dividend_metrics = {
         "dividend_yield_percent": dividend["dividend_yield_percent"],
         "payout_ratio_percent": dividend["payout_ratio_percent"],
         "dividend_growth_rate_percent": dividend["dividend_growth_rate_percent"],
-        "consecutive_years_of_increases": 0  # TODO: This needs historical dividend data
+        "consecutive_years_of_increases": 0
     }
     
     dividend_result = calculate_overall_dividend_score(dividend_metrics, sector=sector)
     dividend_score = dividend_result["overall_dividend_score"]
     
-    # ===================
     # OVERALL SCORE (100%)
-    # ===================
     print("  Calculating OVERALL score...")
     
     overall_score = (
@@ -194,64 +193,118 @@ def calculate_scores(stock_data):
         "dividend_score": dividend_score
     }
     
-    print(f"\n✓ Scores calculated:")
+    print(f"\n[OK] Scores calculated:")
     print(f"    VALUE:    {value_score}/100")
     print(f"    QUALITY:  {quality_score}/100")
     print(f"    GROWTH:   {growth_score}/100")
     print(f"    DIVIDEND: {dividend_score}/100")
-    print(f"    ─────────────────────")
     print(f"    OVERALL:  {overall_score}/100")
     
     return stock_data
 
 
 def get_stock_data(ticker):
-    """Get stock data from Yahoo Finance and fill JSON structure"""
+    """Get stock data from Yahoo Finance"""
     
-    # Get stock info
-    stock = yf.Ticker(ticker)
-    info = stock.info
+    print(f"\n[1/5] Connecting to Yahoo Finance for {ticker}...")
     
-    # Get financial statements
-    balance_sheet = stock.balance_sheet
-    income_stmt = stock.income_stmt
-    cashflow = stock.cashflow
+    try:
+        stock = yf.Ticker(ticker)
+        info = stock.info
+        
+        if not info or len(info) < 5:
+            raise ValueError(
+                f"Unable to fetch data for ticker '{ticker}'. "
+                f"Please verify the ticker symbol is correct."
+            )
+        
+        print(f"   [OK] Successfully connected (received {len(info)} data fields)")
+        
+    except Exception as e:
+        raise Exception(
+            f"Failed to fetch data from Yahoo Finance:\n"
+            f"   Error: {str(e)}\n\n"
+            f"Possible causes:\n"
+            f"   - Invalid ticker symbol\n"
+            f"   - No internet connection\n"
+            f"   - Yahoo Finance API temporarily unavailable"
+        )
     
-    # Basic calculations
-    market_cap = info.get('marketCap', 0) / 1e9
-    current_price = info.get('currentPrice', 0)
+    print(f"\n[2/5] Fetching financial statements...")
     
-    # Get values from latest financial statements
+    try:
+        balance_sheet = stock.balance_sheet
+        income_stmt = stock.income_stmt
+        cashflow = stock.cashflow
+        
+        print(f"   Balance Sheet: {'[OK] Available' if not balance_sheet.empty else '[WARN] Empty'}")
+        print(f"   Income Statement: {'[OK] Available' if not income_stmt.empty else '[WARN] Empty'}")
+        print(f"   Cash Flow: {'[OK] Available' if not cashflow.empty else '[WARN] Empty'}")
+        
+    except Exception as e:
+        print(f"   [WARN] Could not fetch all financial statements: {e}")
+        import pandas as pd
+        balance_sheet = pd.DataFrame()
+        income_stmt = pd.DataFrame()
+        cashflow = pd.DataFrame()
+    
+    print(f"\n[3/5] Processing basic information...")
+    
+    market_cap = safe_get(info, 'marketCap', 0) / 1e9
+    current_price = safe_get(info, 'currentPrice', 0)
+    
+    if current_price == 0:
+        current_price = safe_get(info, 'regularMarketPrice', 0)
+    
+    print(f"   Company: {safe_get(info, 'longName', ticker)}")
+    print(f"   Sector: {safe_get(info, 'sector', 'Unknown')}")
+    print(f"   Price: ${current_price:.2f}")
+    print(f"   Market Cap: ${market_cap:.2f}B")
+    
+    print(f"\n[4/5] Calculating financial metrics...")
+    
+    # Process financial statements
     if not balance_sheet.empty and not income_stmt.empty and not cashflow.empty:
-        latest_bs = balance_sheet.iloc[:, 0]
-        latest_is = income_stmt.iloc[:, 0]
-        latest_cf = cashflow.iloc[:, 0]
-        
-        total_assets = latest_bs.get('Total Assets', 0)
-        current_assets = latest_bs.get('Current Assets', 0)
-        cash = latest_bs.get('Cash And Cash Equivalents', 0)
-        inventory = latest_bs.get('Inventory', 0)
-        total_liabilities = latest_bs.get('Total Liabilities Net Minority Interest', 0)
-        current_liabilities = latest_bs.get('Current Liabilities', 0)
-        total_debt = latest_bs.get('Total Debt', 0)
-        long_term_debt = latest_bs.get('Long Term Debt', 0)
-        short_term_debt = total_debt - long_term_debt if total_debt and long_term_debt else 0
-        shareholders_equity = latest_bs.get('Stockholders Equity', 0)
-        
-        revenue = latest_is.get('Total Revenue', 0)
-        cogs = latest_is.get('Cost Of Revenue', 0)
-        gross_profit = latest_is.get('Gross Profit', 0)
-        operating_income = latest_is.get('Operating Income', 0)
-        ebitda = latest_is.get('EBITDA', 0)
-        interest_expense = abs(latest_is.get('Interest Expense', 0))
-        pretax_income = latest_is.get('Pretax Income', 0)
-        tax_expense = latest_is.get('Tax Provision', 0)
-        net_income = latest_is.get('Net Income', 0)
-        
-        operating_cashflow = latest_cf.get('Operating Cash Flow', 0)
-        capex = abs(latest_cf.get('Capital Expenditure', 0))
-        fcf = operating_cashflow - capex
+        try:
+            latest_bs = balance_sheet.iloc[:, 0]
+            latest_is = income_stmt.iloc[:, 0]
+            latest_cf = cashflow.iloc[:, 0]
+            
+            total_assets = safe_get(latest_bs, 'Total Assets', 0)
+            current_assets = safe_get(latest_bs, 'Current Assets', 0)
+            cash = safe_get(latest_bs, 'Cash And Cash Equivalents', 0)
+            inventory = safe_get(latest_bs, 'Inventory', 0)
+            total_liabilities = safe_get(latest_bs, 'Total Liabilities Net Minority Interest', 0)
+            current_liabilities = safe_get(latest_bs, 'Current Liabilities', 0)
+            total_debt = safe_get(latest_bs, 'Total Debt', 0)
+            long_term_debt = safe_get(latest_bs, 'Long Term Debt', 0)
+            short_term_debt = max(0, total_debt - long_term_debt) if total_debt and long_term_debt else 0
+            shareholders_equity = safe_get(latest_bs, 'Stockholders Equity', 0)
+            
+            revenue = safe_get(latest_is, 'Total Revenue', 0)
+            cogs = safe_get(latest_is, 'Cost Of Revenue', 0)
+            gross_profit = safe_get(latest_is, 'Gross Profit', 0)
+            operating_income = safe_get(latest_is, 'Operating Income', 0)
+            ebitda = safe_get(latest_is, 'EBITDA', 0)
+            interest_expense = abs(safe_get(latest_is, 'Interest Expense', 0))
+            pretax_income = safe_get(latest_is, 'Pretax Income', 0)
+            tax_expense = safe_get(latest_is, 'Tax Provision', 0)
+            net_income = safe_get(latest_is, 'Net Income', 0)
+            
+            operating_cashflow = safe_get(latest_cf, 'Operating Cash Flow', 0)
+            capex = abs(safe_get(latest_cf, 'Capital Expenditure', 0))
+            fcf = operating_cashflow - capex
+            
+        except Exception as e:
+            print(f"   [WARN] Error processing financial statements: {e}")
+            total_assets = current_assets = cash = inventory = 0
+            total_liabilities = current_liabilities = total_debt = shareholders_equity = 0
+            long_term_debt = short_term_debt = 0
+            revenue = cogs = gross_profit = operating_income = ebitda = 0
+            interest_expense = tax_expense = net_income = pretax_income = 0
+            operating_cashflow = capex = fcf = 0
     else:
+        print(f"   [WARN] Financial statements not available - using info data only")
         total_assets = current_assets = cash = inventory = 0
         total_liabilities = current_liabilities = total_debt = shareholders_equity = 0
         long_term_debt = short_term_debt = 0
@@ -259,70 +312,66 @@ def get_stock_data(ticker):
         interest_expense = tax_expense = net_income = pretax_income = 0
         operating_cashflow = capex = fcf = 0
     
-    # Calculate ratios
-    pe_ratio = info.get('trailingPE', 0)
-    forward_pe = info.get('forwardPE', 0)
-    pb_ratio = info.get('priceToBook', 0)
-    ps_ratio = info.get('priceToSalesTrailing12Months', 0)
-    eps = info.get('trailingEps', 0)
+    # Calculate all ratios
+    pe_ratio = safe_get(info, 'trailingPE', 0)
+    forward_pe = safe_get(info, 'forwardPE', 0)
+    pb_ratio = safe_get(info, 'priceToBook', 0)
+    ps_ratio = safe_get(info, 'priceToSalesTrailing12Months', 0)
+    eps = safe_get(info, 'trailingEps', 0)
     
-    # Calculate PEG Ratio
-    earnings_growth = info.get('earningsGrowth', 0) * 100 if info.get('earningsGrowth') else 0
-    peg_ratio = (pe_ratio / earnings_growth) if pe_ratio and earnings_growth else 0
+    earnings_growth = safe_get(info, 'earningsGrowth', 0) * 100 if safe_get(info, 'earningsGrowth') else 0
+    peg_ratio = safe_divide(pe_ratio, earnings_growth, 0)
     
-    # Calculate EV/EBITDA
     enterprise_value = (market_cap * 1e9) + total_debt - cash
-    ev_to_ebitda = (enterprise_value / ebitda) if ebitda else 0
+    ev_to_ebitda = safe_divide(enterprise_value, ebitda, 0)
     
-    # Calculate P/FCF
-    price_to_fcf = ((market_cap * 1e9) / fcf) if fcf else 0
+    price_to_fcf = safe_divide(market_cap * 1e9, fcf, 0)
     
-    # Calculate profitability metrics
-    roe = (net_income / shareholders_equity * 100) if shareholders_equity else 0
+    # Profitability metrics
+    roe = safe_divide(net_income, shareholders_equity, 0) * 100
     
-    # Calculate ROIC
-    tax_rate = (tax_expense / pretax_income) if pretax_income else 0
+    tax_rate = safe_divide(tax_expense, pretax_income, 0)
     nopat = operating_income * (1 - tax_rate)
     invested_capital = total_assets - current_liabilities - cash
-    roic = (nopat / invested_capital * 100) if invested_capital else 0
+    roic = safe_divide(nopat, invested_capital, 0) * 100
     
-    # Calculate ROCE
     capital_employed = total_assets - current_liabilities
-    roce = (operating_income / capital_employed * 100) if capital_employed else 0
+    roce = safe_divide(operating_income, capital_employed, 0) * 100
     
-    gross_margin = (gross_profit / revenue * 100) if revenue else 0
-    operating_margin = (operating_income / revenue * 100) if revenue else 0
-    net_margin = (net_income / revenue * 100) if revenue else 0
-    fcf_margin = (fcf / revenue * 100) if revenue else 0
+    gross_margin = safe_divide(gross_profit, revenue, 0) * 100
+    operating_margin = safe_divide(operating_income, revenue, 0) * 100
+    net_margin = safe_divide(net_income, revenue, 0) * 100
+    fcf_margin = safe_divide(fcf, revenue, 0) * 100
     
     # Financial health
-    debt_to_equity = (total_debt / shareholders_equity) if shareholders_equity else 0
-    current_ratio = (current_assets / current_liabilities) if current_liabilities else 0
-    quick_ratio = ((current_assets - inventory) / current_liabilities) if current_liabilities else 0
-    interest_coverage = (operating_income / interest_expense) if interest_expense else 0
-    cash_to_debt = (cash / total_debt) if total_debt else 0
+    debt_to_equity = safe_divide(total_debt, shareholders_equity, 0)
+    current_ratio = safe_divide(current_assets, current_liabilities, 0)
+    quick_ratio = safe_divide(current_assets - inventory, current_liabilities, 0)
+    interest_coverage = safe_divide(operating_income, interest_expense, 0)
+    cash_to_debt = safe_divide(cash, total_debt, 0)
     
-    # Cash flow metrics
-    fcf_yield = (fcf / (market_cap * 1e9) * 100) if market_cap else 0
+    # Cash flow
+    fcf_yield = safe_divide(fcf, market_cap * 1e9, 0) * 100
     
-    # Dividend info
-    dividend_yield = info.get('dividendYield', 0) * 100 if info.get('dividendYield') else 0
-    payout_ratio = info.get('payoutRatio', 0) * 100 if info.get('payoutRatio') else 0
-    annual_dividend = info.get('dividendRate', 0)
+    # Dividends
+    dividend_yield = safe_get(info, 'dividendYield', 0) * 100 if safe_get(info, 'dividendYield') else 0
+    payout_ratio = safe_get(info, 'payoutRatio', 0) * 100 if safe_get(info, 'payoutRatio') else 0
+    annual_dividend = safe_get(info, 'dividendRate', 0)
     
-    # Calculate dividend growth (if historical data available)
-    dividends = stock.dividends
     dividend_growth = 0
-    if len(dividends) >= 2:
-        recent_year = dividends[-12:].sum() if len(dividends) >= 12 else 0
-        previous_year = dividends[-24:-12].sum() if len(dividends) >= 24 else 0
-        if previous_year:
-            dividend_growth = ((recent_year - previous_year) / previous_year * 100)
+    try:
+        dividends = stock.dividends
+        if len(dividends) >= 2:
+            recent_year = dividends[-12:].sum() if len(dividends) >= 12 else 0
+            previous_year = dividends[-24:-12].sum() if len(dividends) >= 24 else 0
+            if previous_year:
+                dividend_growth = ((recent_year - previous_year) / previous_year * 100)
+    except:
+        pass
     
     # Growth metrics
-    revenue_growth = info.get('revenueGrowth', 0) * 100 if info.get('revenueGrowth') else 0
+    revenue_growth = safe_get(info, 'revenueGrowth', 0) * 100 if safe_get(info, 'revenueGrowth') else 0
     
-    # Calculate 3Y CAGR for revenue and EPS (if historical data available)
     revenue_3y_cagr = 0
     eps_3y_cagr = 0
     
@@ -335,19 +384,18 @@ def get_stock_data(ticker):
         except:
             pass
     
-    # Calculate FCF Growth
     fcf_growth = 0
     if not cashflow.empty and cashflow.shape[1] >= 2:
         try:
             fcf_current_year = cashflow.iloc[:, 0]
             fcf_previous_year = cashflow.iloc[:, 1]
             
-            ocf_current = fcf_current_year.get('Operating Cash Flow', 0)
-            capex_current = abs(fcf_current_year.get('Capital Expenditure', 0))
+            ocf_current = safe_get(fcf_current_year, 'Operating Cash Flow', 0)
+            capex_current = abs(safe_get(fcf_current_year, 'Capital Expenditure', 0))
             fcf_current = ocf_current - capex_current
             
-            ocf_previous = fcf_previous_year.get('Operating Cash Flow', 0)
-            capex_previous = abs(fcf_previous_year.get('Capital Expenditure', 0))
+            ocf_previous = safe_get(fcf_previous_year, 'Operating Cash Flow', 0)
+            capex_previous = abs(safe_get(fcf_previous_year, 'Capital Expenditure', 0))
             fcf_previous = ocf_previous - capex_previous
             
             if fcf_previous:
@@ -355,13 +403,17 @@ def get_stock_data(ticker):
         except:
             pass
     
+    print(f"   [OK] Calculated 20+ key metrics")
+    
+    print(f"\n[5/5] Building data structure...")
+    
     # Build JSON structure
     stock_data = {
         "basic_info": {
             "ticker": ticker,
-            "company_name": info.get('longName', ''),
-            "sector": info.get('sector', ''),
-            "industry": info.get('industry', ''),
+            "company_name": safe_get(info, 'longName', ticker),
+            "sector": safe_get(info, 'sector', ''),
+            "industry": safe_get(info, 'industry', ''),
             "market_cap_billions": round(market_cap, 2),
             "current_price": round(current_price, 2),
             "currency": "USD"
@@ -419,37 +471,39 @@ def get_stock_data(ticker):
         },
         "raw_financial_data": {
             "balance_sheet": {
-                "total_assets": int(total_assets),
-                "current_assets": int(current_assets),
-                "cash_and_equivalents": int(cash),
-                "inventory": int(inventory),
-                "total_liabilities": int(total_liabilities),
-                "current_liabilities": int(current_liabilities),
-                "total_debt": int(total_debt),
-                "short_term_debt": int(short_term_debt),
-                "long_term_debt": int(long_term_debt),
-                "shareholders_equity": int(shareholders_equity)
+                "total_assets": safe_int(total_assets),
+                "current_assets": safe_int(current_assets),
+                "cash_and_equivalents": safe_int(cash),
+                "inventory": safe_int(inventory),
+                "total_liabilities": safe_int(total_liabilities),
+                "current_liabilities": safe_int(current_liabilities),
+                "total_debt": safe_int(total_debt),
+                "short_term_debt": safe_int(short_term_debt),
+                "long_term_debt": safe_int(long_term_debt),
+                "shareholders_equity": safe_int(shareholders_equity)
             },
             "income_statement": {
-                "revenue": int(revenue),
-                "cost_of_goods_sold": int(cogs),
-                "gross_profit": int(gross_profit),
-                "operating_income": int(operating_income),
-                "ebitda": int(ebitda),
-                "interest_expense": int(interest_expense),
-                "tax_expense": int(tax_expense),
-                "net_income": int(net_income),
+                "revenue": safe_int(revenue),
+                "cost_of_goods_sold": safe_int(cogs),
+                "gross_profit": safe_int(gross_profit),
+                "operating_income": safe_int(operating_income),
+                "ebitda": safe_int(ebitda),
+                "interest_expense": safe_int(interest_expense),
+                "tax_expense": safe_int(tax_expense),
+                "net_income": safe_int(net_income),
                 "eps": round(eps, 2),
-                "shares_outstanding": int(info.get('sharesOutstanding', 0))
+                "shares_outstanding": safe_int(safe_get(info, 'sharesOutstanding', 0))
             },
             "cash_flow_statement": {
-                "operating_cash_flow": int(operating_cashflow),
-                "capital_expenditures": int(capex),
-                "free_cash_flow": int(fcf)
+                "operating_cash_flow": safe_int(operating_cashflow),
+                "capital_expenditures": safe_int(capex),
+                "free_cash_flow": safe_int(fcf)
             }
         },
         "notes": ""
     }
+    
+    print(f"   [OK] Data structure complete")
     
     return stock_data
 
@@ -457,28 +511,56 @@ def get_stock_data(ticker):
 if __name__ == "__main__":
     import os
     
-    ticker = input("Enter stock ticker: ").upper()
+    print("=" * 70)
+    print("SVMP - Stock Valuation Methodology Project")
+    print("=" * 70)
     
-    print(f"\nFetching data for {ticker}...")
+    ticker = input("\nEnter stock ticker: ").strip().upper()
+    
+    if not ticker:
+        print("\n[ERROR] No ticker provided")
+        sys.exit(1)
+    
+    print(f"\n{'='*70}")
+    print(f"Fetching data for {ticker}...")
+    print(f"{'='*70}")
+    
     try:
         stock_data = get_stock_data(ticker)
         
-        # Calculate scores
+        print(f"\n{'='*70}")
+        print("Calculating comprehensive scores...")
+        print(f"{'='*70}")
         stock_data = calculate_scores(stock_data)
         
-        # Save to JSON file in the specified directory
         output_dir = r"C:\AsusWebStorage\ran@benhur.co\MySyncFolder\python\investingAnalysis\SVMP\Valued_Stocks"
         os.makedirs(output_dir, exist_ok=True)
         
-        # Include analysis date in filename
         analysis_date = datetime.now().strftime("%Y%m%d")
         filename = os.path.join(output_dir, f"{ticker}_{analysis_date}.json")
+        
         with open(filename, 'w', encoding='utf-8') as f:
             json.dump(stock_data, f, indent=2, ensure_ascii=False)
         
-        print(f"\n✓ Data saved to {filename}")
+        print(f"\n{'='*70}")
+        print(f"[SUCCESS] Data saved to:")
+        print(f"  {filename}")
+        print(f"{'='*70}\n")
         
     except Exception as e:
-        print(f"\n✗ Error: {e}")
-        import traceback
+        print(f"\n{'='*70}")
+        print(f"[ERROR] Failed to fetch data for {ticker}")
+        print(f"{'='*70}")
+        print(f"\n{str(e)}\n")
+        print("Full error details:")
+        print("-" * 70)
         traceback.print_exc()
+        print("-" * 70)
+        sys.exit(1)
+
+
+
+
+
+
+
