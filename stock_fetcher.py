@@ -5,9 +5,15 @@ import sys
 import os
 import traceback
 import math
+from tkinter import Tk, filedialog
+
+# ============================================================================
+# ROOT DIRECTORY CONFIGURATION
+# ============================================================================
+ROOT_DIR = r"C:\AsusWebStorage\ran@benhur.co\MySyncFolder\python\investingAnalysis\SVMP"
 
 # Add scoring_modules to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'scoring_modules'))
+sys.path.insert(0, os.path.join(ROOT_DIR, 'scoring_modules'))
 
 # Import all scoring modules
 from pe_sector_lookup import calculate_pe_score, get_sector_pe, get_industry_pe
@@ -19,6 +25,38 @@ from price_fcf_scoring import calculate_price_fcf_score
 from quality_metrics_scoring import calculate_overall_quality_score
 from growth_metrics_scoring import calculate_overall_growth_score
 from dividend_scoring import calculate_overall_dividend_score
+
+
+def select_output_folder():
+    """Open a folder selection dialog for the user to choose where to save fetched stocks"""
+    # Create a Tk root window (hidden)
+    root = Tk()
+    root.withdraw()  # Hide the main window
+    root.attributes('-topmost', True)  # Bring dialog to front
+    
+    # Default to the Valued_Stocks folder in ROOT_DIR
+    default_folder = os.path.join(ROOT_DIR, "Valued_Stocks")
+    
+    print("\n" + "="*70)
+    print("SELECT OUTPUT FOLDER")
+    print("="*70)
+    print(f"Please select a folder to save the stock analysis...")
+    print(f"Default: {default_folder}")
+    
+    # Open folder selection dialog
+    folder_selected = filedialog.askdirectory(
+        title="Select folder to save fetched stock data",
+        initialdir=default_folder
+    )
+    
+    root.destroy()  # Close the Tk instance
+    
+    if folder_selected:
+        print(f"\n[OK] Selected folder: {folder_selected}")
+        return folder_selected
+    else:
+        print(f"\n[INFO] No folder selected, using default: {default_folder}")
+        return default_folder
 
 
 def safe_get(dictionary, key, default=0):
@@ -514,12 +552,16 @@ if __name__ == "__main__":
     print("=" * 70)
     print("SVMP - Stock Valuation Methodology Project")
     print("=" * 70)
+    print(f"Root Directory: {ROOT_DIR}")
     
     ticker = input("\nEnter stock ticker: ").strip().upper()
     
     if not ticker:
         print("\n[ERROR] No ticker provided")
         sys.exit(1)
+    
+    # Let user select output folder
+    output_dir = select_output_folder()
     
     print(f"\n{'='*70}")
     print(f"Fetching data for {ticker}...")
@@ -533,7 +575,7 @@ if __name__ == "__main__":
         print(f"{'='*70}")
         stock_data = calculate_scores(stock_data)
         
-        output_dir = r"C:\AsusWebStorage\ran@benhur.co\MySyncFolder\python\investingAnalysis\SVMP\Valued_Stocks"
+        # Create output directory if it doesn't exist
         os.makedirs(output_dir, exist_ok=True)
         
         analysis_date = datetime.now().strftime("%Y%m%d")
@@ -557,10 +599,3 @@ if __name__ == "__main__":
         traceback.print_exc()
         print("-" * 70)
         sys.exit(1)
-
-
-
-
-
-
-

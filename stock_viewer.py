@@ -1,4 +1,4 @@
-import tkinter as tk
+﻿import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 import json
 import os
@@ -93,7 +93,8 @@ class StockViewer:
                 ("Value Score", 100, ["scores", "value_score"]),
                 ("Quality Score", 110, ["scores", "quality_score"]),
                 ("Growth Score", 110, ["scores", "growth_score"]),
-                ("Dividend Score", 120, ["scores", "dividend_score"])
+                ("Dividend Score", 120, ["scores", "dividend_score"]),
+                ("Interpretation", 150, ["scores", "interpretation"])
             ]),
             ("Valuation Ratios", [
                 ("P/E", 70, ["valuation_ratios", "pe_ratio"]),
@@ -230,7 +231,7 @@ class StockViewer:
             self.populate_table()
             
             # Update info label to show current sort
-            direction = "↓" if reverse else "↑"
+            direction = "â†“" if reverse else "â†‘"
             self.info_label.config(
                 text=f"Loaded {len(self.stocks_data)} stocks from {self.current_folder} | Sorted by: {col_name} {direction}"
             )
@@ -249,6 +250,27 @@ class StockViewer:
         # Scroll all trees
         for tree in self.category_trees:
             tree.yview_scroll(delta, "units")
+    
+    def get_score_interpretation(self, overall_score):
+        """Generate textual interpretation based on overall score"""
+        try:
+            score = float(overall_score)
+            if score >= 80:
+                return "Excellent"
+            elif score >= 70:
+                return "Very Good"
+            elif score >= 60:
+                return "Good"
+            elif score >= 50:
+                return "Fair"
+            elif score >= 40:
+                return "Below Average"
+            elif score >= 30:
+                return "Poor"
+            else:
+                return "Very Poor"
+        except (ValueError, TypeError):
+            return "N/A"
         
     def browse_folder(self):
         """Open folder browser dialog"""
@@ -340,7 +362,8 @@ class StockViewer:
                 f"{scores.get('value_score', 0)}",
                 f"{scores.get('quality_score', 0)}",
                 f"{scores.get('growth_score', 0)}",
-                f"{scores.get('dividend_score', 0)}"
+                f"{scores.get('dividend_score', 0)}",
+                self.get_score_interpretation(scores.get('overall_score', 0))
             ],
             # Valuation Ratios
             [
@@ -410,3 +433,4 @@ if __name__ == "__main__":
         app.folder_entry.insert(0, VALUED_STOCKS_DIR)
     
     root.mainloop()
+

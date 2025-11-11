@@ -19,7 +19,7 @@ class StockAnalyzerApp:
     def __init__(self, root):
         self.root = root
         self.root.title("SVMP - Stock Valuation & Analysis System")
-        self.root.geometry("700x550")
+        self.root.geometry("700x650")
         self.root.resizable(False, False)
         
         # Set the working directory
@@ -116,6 +116,23 @@ class StockAnalyzerApp:
             fg='#7f8c8d'
         )
         view_desc.pack(pady=(0, 15))
+        
+        # Scoring Methodology Guide button
+        guide_btn = ttk.Button(
+            button_frame,
+            text="📚  Scoring Methodology Guide",
+            command=self.open_methodology_guide,
+            **btn_style
+        )
+        guide_btn.pack(pady=5)
+        
+        guide_desc = tk.Label(
+            button_frame,
+            text="Learn about the comprehensive scoring system and metrics",
+            font=('Arial', 9),
+            fg='#7f8c8d'
+        )
+        guide_desc.pack(pady=(0, 15))
         
         # Fetch and View button
         both_btn = ttk.Button(
@@ -320,6 +337,159 @@ class StockAnalyzerApp:
             
         except Exception as e:
             messagebox.showerror("Error", f"Failed to launch viewer:\n{str(e)}")
+            
+    def open_methodology_guide(self):
+        """Open the Scoring Methodology Guide in a window display"""
+        try:
+            methodology_file = os.path.join(ROOT_DIR, "SCORING_METHODOLOGY.md")
+            
+            if not os.path.exists(methodology_file):
+                messagebox.showerror(
+                    "Error",
+                    "Scoring Methodology file not found.\n\n"
+                    f"Expected location: {methodology_file}"
+                )
+                return
+            
+            # Read the markdown file
+            with open(methodology_file, 'r', encoding='utf-8') as f:
+                content = f.read()
+            
+            # Create a new window
+            guide_window = tk.Toplevel(self.root)
+            guide_window.title("SVMP - Scoring Methodology Guide")
+            guide_window.geometry("1000x700")
+            
+            # Create a frame for the title
+            title_frame = ttk.Frame(guide_window, padding="10")
+            title_frame.pack(fill=tk.X)
+            
+            title_label = tk.Label(
+                title_frame,
+                text="📚 SVMP Scoring Methodology Guide",
+                font=('Arial', 16, 'bold'),
+                fg='#2c3e50'
+            )
+            title_label.pack()
+            
+            # Create a frame for the text widget and scrollbar
+            text_frame = ttk.Frame(guide_window)
+            text_frame.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+            
+            # Add scrollbar
+            scrollbar = ttk.Scrollbar(text_frame)
+            scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+            
+            # Create text widget
+            text_widget = tk.Text(
+                text_frame,
+                wrap=tk.WORD,
+                font=('Consolas', 10),
+                yscrollcommand=scrollbar.set,
+                padx=15,
+                pady=15,
+                bg='#f8f9fa',
+                fg='#2c3e50',
+                relief=tk.FLAT
+            )
+            text_widget.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+            
+            # Configure scrollbar
+            scrollbar.config(command=text_widget.yview)
+            
+            # Insert content
+            text_widget.insert('1.0', content)
+            
+            # Apply some basic formatting for markdown-like appearance
+            self._apply_markdown_styling(text_widget, content)
+            
+            # Make text read-only
+            text_widget.config(state=tk.DISABLED)
+            
+            # Add close button
+            button_frame = ttk.Frame(guide_window, padding="10")
+            button_frame.pack(fill=tk.X)
+            
+            close_btn = ttk.Button(
+                button_frame,
+                text="Close",
+                command=guide_window.destroy,
+                width=15
+            )
+            close_btn.pack()
+            
+            # Center the window
+            guide_window.update_idletasks()
+            width = guide_window.winfo_width()
+            height = guide_window.winfo_height()
+            x = (guide_window.winfo_screenwidth() // 2) - (width // 2)
+            y = (guide_window.winfo_screenheight() // 2) - (height // 2)
+            guide_window.geometry(f'{width}x{height}+{x}+{y}')
+                
+        except Exception as e:
+            messagebox.showerror("Error", f"Failed to open methodology guide:\n{str(e)}")
+    
+    def _apply_markdown_styling(self, text_widget, content):
+        """Apply basic styling to make markdown content more readable"""
+        # Define tags for different styles
+        text_widget.tag_configure('h1', font=('Arial', 16, 'bold'), foreground='#1a5490', spacing3=10)
+        text_widget.tag_configure('h2', font=('Arial', 14, 'bold'), foreground='#2c5aa0', spacing3=8)
+        text_widget.tag_configure('h3', font=('Arial', 12, 'bold'), foreground='#34495e', spacing3=6)
+        text_widget.tag_configure('bold', font=('Consolas', 10, 'bold'))
+        text_widget.tag_configure('code', font=('Consolas', 9), background='#e8e8e8', foreground='#c7254e')
+        text_widget.tag_configure('table_header', font=('Consolas', 10, 'bold'), background='#d6e4f5')
+        
+        lines = content.split('\n')
+        current_line = 1
+        
+        for line in lines:
+            line_start = f"{current_line}.0"
+            line_end = f"{current_line}.end"
+            
+            # H1 headers (# )
+            if line.startswith('# ') and not line.startswith('## '):
+                text_widget.tag_add('h1', line_start, line_end)
+            # H2 headers (## )
+            elif line.startswith('## ') and not line.startswith('### '):
+                text_widget.tag_add('h2', line_start, line_end)
+            # H3 headers (### )
+            elif line.startswith('### '):
+                text_widget.tag_add('h3', line_start, line_end)
+            # Table headers (lines with | and containing ---|---)
+            elif '|' in line and line.strip().startswith('|'):
+                text_widget.tag_add('table_header', line_start, line_end)
+            
+            # Bold text (**text**)
+            start_idx = 0
+            while True:
+                start_pos = line.find('**', start_idx)
+                if start_pos == -1:
+                    break
+                end_pos = line.find('**', start_pos + 2)
+                if end_pos == -1:
+                    break
+                
+                tag_start = f"{current_line}.{start_pos}"
+                tag_end = f"{current_line}.{end_pos + 2}"
+                text_widget.tag_add('bold', tag_start, tag_end)
+                start_idx = end_pos + 2
+            
+            # Inline code (`code`)
+            start_idx = 0
+            while True:
+                start_pos = line.find('`', start_idx)
+                if start_pos == -1:
+                    break
+                end_pos = line.find('`', start_pos + 1)
+                if end_pos == -1:
+                    break
+                
+                tag_start = f"{current_line}.{start_pos}"
+                tag_end = f"{current_line}.{end_pos + 1}"
+                text_widget.tag_add('code', tag_start, tag_end)
+                start_idx = end_pos + 1
+            
+            current_line += 1
             
     def fetch_and_view(self):
         """Fetch data and then open viewer"""
